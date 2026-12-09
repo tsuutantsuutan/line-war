@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>LINE WAR</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root{--b:#38b6ff;--o:#ff8a2a;--y:#ffd23a;}
+  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
+  html,body{width:100%;height:100%;background:#000;overflow:hidden;font-family:"Impact","Arial Black",sans-serif;color:#fff}
+  #game{position:fixed;inset:0}#game canvas{width:100%;height:100%;display:block}
+  .hud{position:fixed;pointer-events:none;text-shadow:0 0 4px #000,0 0 8px #000}
+  #cross{left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px}
+  #cross i{position:absolute;background:#fff;box-shadow:0 0 3px #000}
+  #cross .a{left:11px;top:0;width:2px;height:7px}#cross .b{left:11px;bottom:0;width:2px;height:7px}#cross .c{top:11px;left:0;width:7px;height:2px}#cross .d{top:11px;right:0;width:7px;height:2px}
+  #cross.hit i{background:#f33}#cross.kill i{background:var(--y);transform:scale(1.6)}
+  #hp{left:22px;bottom:22px;width:300px}
+  #hpbar{height:26px;background:#1a0a0a;border:2px solid #000;outline:2px solid #4a2020;position:relative}
+  #hpfill{position:absolute;inset:0 auto 0 0;background:linear-gradient(#5be07a,#1f9a3c);width:100%}
+  #hptxt{position:absolute;left:8px;line-height:26px;font-size:20px}
+  #cls{font-size:14px;letter-spacing:2px;margin-top:6px;color:#ccc;font-family:Arial,sans-serif}
+  #abil{margin-top:6px;height:10px;background:#112;border:2px solid #000;position:relative}#abilfill{position:absolute;inset:0 auto 0 0;background:var(--y);width:100%}
+  #ammo{right:26px;bottom:22px;text-align:right;font-size:46px}#ammo small{display:block;font-size:14px;color:#bbb;font-family:Arial,sans-serif;letter-spacing:2px}
+  #dash{left:22px;bottom:100px;font:13px Arial,sans-serif;color:#9cf;letter-spacing:1px}
+  #top{left:50%;top:12px;transform:translateX(-50%);width:520px;text-align:center}
+  #timer{font-size:26px;letter-spacing:3px}
+  #track{height:16px;background:#111;border:2px solid #000;position:relative;margin-top:4px;overflow:hidden}
+  #track i{position:absolute;top:0;bottom:0;width:50%}#track .l{left:0;background:rgba(56,182,255,.55)}#track .r{right:0;background:rgba(255,138,42,.55)}
+  #cartmark{position:absolute;top:-2px;width:10px;height:18px;background:#fff;left:50%;margin-left:-5px;box-shadow:0 0 8px #fff}
+  #cstat{font:bold 13px Arial,sans-serif;letter-spacing:2px;margin-top:4px;color:#ddd}
+  #feed{right:20px;top:90px;text-align:right;font:bold 15px Arial,sans-serif}#feed div{margin-bottom:3px;animation:fd 5s forwards}
+  @keyframes fd{0%{opacity:0;transform:translateX(20px)}6%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
+  #center{left:0;right:0;top:24%;text-align:center;font-size:54px;font-style:italic;letter-spacing:6px}
+  #center small{display:block;font:bold 18px Arial,sans-serif;letter-spacing:3px;margin-top:6px;color:#ddd}
+  #vig{inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(220,0,0,.8) 100%);opacity:0}
+  #lobby{left:22px;top:22px;width:300px;font:14px Arial,sans-serif;background:rgba(0,0,0,.55);padding:12px;border:1px solid #345;display:none}
+  #lobby h3{font:22px Impact,sans-serif;letter-spacing:3px;margin-bottom:6px}
+  #lobby .row{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #223}
+  #score{left:50%;top:50%;transform:translate(-50%,-50%);width:640px;background:rgba(0,0,0,.78);padding:14px;font:15px Arial,sans-serif;display:none;border:1px solid #456}
+  #score table{width:100%;border-collapse:collapse}#score td,#score th{padding:3px 8px;text-align:left}#score th{color:#9ab;font-size:12px;letter-spacing:2px}
+  .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,8,12,.92);text-align:center;z-index:10}
+  .ov h1{font-size:96px;font-style:italic;letter-spacing:10px;text-shadow:0 0 30px #38b6ff,4px 4px 0 #000}
+  .ov h1 b{color:var(--o);text-shadow:0 0 30px #ff8a2a,4px 4px 0 #000}
+  .ov p{font:15px/1.8 Arial,sans-serif;color:#bcd;max-width:640px}
+  .box{margin-top:18px;display:flex;gap:10px;align-items:center;font:15px Arial,sans-serif}
+  input{background:#10161e;border:2px solid #345;color:#fff;padding:9px 12px;font:16px Arial,sans-serif;width:170px;text-align:center}
+  button{background:var(--b);border:0;color:#001;padding:10px 22px;font:20px Impact,sans-serif;letter-spacing:3px;cursor:pointer}
+  button:hover{filter:brightness(1.2)}
+  .cls{display:flex;gap:10px;margin-top:16px}.cls div{border:2px solid #345;padding:10px 14px;width:190px;font:13px/1.5 Arial,sans-serif;cursor:pointer;background:#0d131a}
+  .cls div.on{border-color:var(--y);background:#1b2430}.cls b{display:block;font:20px Impact,sans-serif;letter-spacing:2px;color:var(--y)}
+  .keys{margin-top:16px;font:13px/1.7 Arial,sans-serif;color:#9ab}.keys b{color:var(--y)}
+  #stat{margin-top:12px;font:13px Arial,sans-serif;color:#8ac;min-height:18px}
+  .hidden{display:none!important}
+  #hint{left:0;right:0;bottom:4px;text-align:center;font:12px Arial,sans-serif;color:#9ab}
+  #cross.ads{opacity:0}
+  #hitm{left:50%;top:50%;width:0;height:0;opacity:0}#hitm i{position:absolute;left:-9px;top:-1.5px;width:9px;height:3px;background:#fff;box-shadow:0 0 3px #000}
+  #hitm i:nth-child(1){transform:translate(-9px,-9px) rotate(45deg)}#hitm i:nth-child(2){transform:translate(18px,-9px) rotate(-45deg)}#hitm i:nth-child(3){transform:translate(-9px,18px) rotate(-45deg)}#hitm i:nth-child(4){transform:translate(18px,18px) rotate(45deg)}
+  #hitm.on{animation:hm .28s ease-out}#hitm.head i{background:#ffd23a}#hitm.kill i{background:#ff3a3a;width:14px}
+  @keyframes hm{0%{opacity:1;transform:scale(1.9)}60%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+  .dn{position:fixed;pointer-events:none;font:bold 22px Arial,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 6px #000;animation:dn .8s ease-out forwards;transform:translate(-50%,-50%);z-index:5}
+  .dn.hs{color:#ffd23a;font-size:30px}@keyframes dn{0%{opacity:0;margin-top:0;scale:.5}15%{opacity:1;scale:1.3}100%{opacity:0;margin-top:-60px;scale:1}}
+  #kp{left:0;right:0;top:58%;text-align:center;font-size:34px;font-style:italic;letter-spacing:5px;color:#ff4a3a;opacity:0}#kp small{display:block;font:bold 16px Arial,sans-serif;color:#fff;letter-spacing:3px}
+  #kp.on{animation:kp 1.6s ease-out}@keyframes kp{0%{opacity:0;transform:scale(1.8)}10%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+  #ap{left:0;right:0;top:66%;text-align:center;font-size:26px;font-style:italic;letter-spacing:5px;color:#4fe3ff;opacity:0}#ap small{display:block;font:bold 14px Arial,sans-serif;color:#fff;letter-spacing:3px}
+  #ap.on{animation:kp 1.3s ease-out}#hitm.assist i{background:#4fe3ff}
+  #flash{inset:0;opacity:0}#flash.on{animation:fl .35s ease-out}#flash.red{background:radial-gradient(circle,rgba(255,80,60,0) 40%,rgba(255,80,60,.5))}#flash.gold{background:radial-gradient(circle,rgba(255,210,60,0) 30%,rgba(255,210,60,.7))}#flash.cyan{background:radial-gradient(circle,rgba(79,227,255,0) 40%,rgba(79,227,255,.45))}
+  @keyframes fl{0%{opacity:1}100%{opacity:0}}
+  #speed{inset:0;opacity:0;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,0) 0 3deg,rgba(255,255,255,.28) 3.4deg 3.8deg);-webkit-mask-image:radial-gradient(circle,transparent 38%,#000 85%);mask-image:radial-gradient(circle,transparent 38%,#000 85%)}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div class="hud" id="vig"></div>
+<div class="hud" id="speed"></div>
+<div class="hud" id="hitm"><i></i><i></i><i></i><i></i></div>
+<div class="hud" id="kp"></div>
+<div class="hud" id="ap"></div>
+<div class="hud" id="flash"></div>
+<div class="hud" id="cross"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>
+<div class="hud" id="top"><div id="timer">8:00</div><div id="track"><i class="l"></i><i class="r"></i><div id="cartmark"></div></div><div id="cstat"></div></div>
+<div class="hud" id="feed"></div>
+<div class="hud" id="center"></div>
+<div class="hud" id="hp"><div id="hpbar"><div id="hpfill"></div><div id="hptxt">150</div></div><div id="cls"></div><div id="abil"><div id="abilfill"></div></div></div>
+<div class="hud" id="dash"></div>
+<div class="hud" id="ammo"><span id="am">30</span><small id="wn">SMG</small></div>
+<div class="hud" id="lobby"></div>
+<div class="hud" id="score"></div>
+<div class="hud" id="hint"></div>
+
+<div class="ov" id="menu">
+  <h1>LINE <b>WAR</b></h1>
+  <p>レールの上のカートを押し込め。味方がカートの近くに多いほど進む。ジップラインで側面から奇襲、オレンジの壁は壊せる。</p>
+  <div class="box"><span>NAME</span><input id="name" maxlength="10" value=""><span>ROOM</span><input id="room" maxlength="8" value="LW1"></div>
+  <div class="cls" id="clspick"></div>
+  <div class="box"><button id="go">JOIN</button></div>
+  <div id="stat"></div>
+  <div class="keys"><b>WASD</b> 移動 / <b>SPACE</b> ジャンプ / <b>SHIFT</b> ダッシュ / <b>C</b> スライド / <b>E押しっぱ</b> グラップル(狙った所にフックを飛ばしてスイング / 離すと手放す / W巻取 / SPACEで離脱) / <b>左クリック</b> 射撃 / <b>R</b> リロード / <b>Q</b> アビリティ / <b>1-3</b> クラス変更(次のリスポーンから) / <b>T</b> チーム切替(待機中) / <b>TAB</b> スコア / <b>M</b> マップ変更(ホスト) / <b>B</b> ボット人数(ホスト) / <b>N</b> BGM切替 / <b>ENTER</b> 試合開始(ホスト)</div>
+</div>
+<div class="ov hidden" id="pause"><h1 style="font-size:60px">PAUSED</h1><p>クリックで再開</p></div>
+
+<script src="lib/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="js/net.js"></script>
+<script src="js/world.js"></script>
+<script src="js/models.js"></script>
+<script src="js/music.js"></script>
+<script src="js/bots.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
